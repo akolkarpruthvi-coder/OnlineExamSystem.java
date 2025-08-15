@@ -1,0 +1,206 @@
+// Online Examination System with Swing, Timer, and Multi-Class Structure
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+
+// Main class to run the system
+public class OnlineExamSystem {
+    public static void main(String[] args) {
+        new LoginFrame();
+    }
+}
+
+// Class for Login Frame
+class LoginFrame extends JFrame implements ActionListener {
+    JTextField userField;
+    JPasswordField passField;
+    JButton loginBtn;
+
+    public LoginFrame() {
+        setTitle("Online Exam Login");
+        setSize(300, 200);
+        setLayout(new GridLayout(3, 2));
+
+        add(new JLabel("Username:"));
+        userField = new JTextField();
+        add(userField);
+
+        add(new JLabel("Password:"));
+        passField = new JPasswordField();
+        add(passField);
+
+        loginBtn = new JButton("Login");
+        loginBtn.addActionListener(this);
+        add(loginBtn);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setVisible(true);
+        setLocationRelativeTo(null);
+    }
+
+    public void actionPerformed(ActionEvent e) {
+        String user = userField.getText();
+        String pass = new String(passField.getPassword());
+
+        // For simplicity, using fixed login
+        if (user.equals("student") && pass.equals("1234")) {
+            dispose();
+            new ExamFrame();
+        } else {
+            JOptionPane.showMessageDialog(this, "Invalid credentials!");
+        }
+    }
+}
+
+// Class to store question data
+class Question {
+    String question;
+    String[] options;
+    int correctAnswer;
+
+    public Question(String question, String[] options, int correctAnswer) {
+        this.question = question;
+        this.options = options;
+        this.correctAnswer = correctAnswer;
+    }
+}
+
+// Class for the Examination Frame
+class ExamFrame extends JFrame implements ActionListener {
+    ArrayList<Question> questions = new ArrayList<>();
+    int index = 0;
+    int score = 0;
+
+    JLabel questionLabel, timerLabel;
+    JRadioButton[] options = new JRadioButton[4];
+    ButtonGroup group;
+    JButton nextBtn;
+    javax.swing.Timer timer;
+    int timeLeft = 30;
+
+    public ExamFrame() {
+        setTitle("Online Examination");
+        setSize(500, 300);
+        setLayout(new BorderLayout());
+
+        // Timer label
+        timerLabel = new JLabel("Time left: 30s");
+        add(timerLabel, BorderLayout.NORTH);
+
+        // Panel for question and options
+        JPanel centerPanel = new JPanel(new GridLayout(5, 1));
+        questionLabel = new JLabel();
+        centerPanel.add(questionLabel);
+
+        group = new ButtonGroup();
+        for (int i = 0; i < 4; i++) {
+            options[i] = new JRadioButton();
+            group.add(options[i]);
+            centerPanel.add(options[i]);
+        }
+        add(centerPanel, BorderLayout.CENTER);
+
+        // Next Button
+        nextBtn = new JButton("Next");
+        nextBtn.addActionListener(this);
+        add(nextBtn, BorderLayout.SOUTH);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setVisible(true);
+
+        loadQuestions();
+        loadQuestion(index);
+        startTimer();
+    }
+
+    void loadQuestions() {
+        questions.add(new Question("Java is a ___ language?",
+                new String[] { "High-level", "Low-level", "Middle-level", "None" }, 0));
+        questions.add(new Question("Which company developed Java?",
+                new String[] { "Microsoft", "Apple", "Sun Microsystems", "Google" }, 2));
+        questions.add(new Question("What is JVM?",
+                new String[] { "Java Visual Machine", "Java Virtual Machine", "Just Very Modern", "None" }, 1));
+        questions.add(
+                new Question("Which one is a loop in Java?", new String[] { "for", "switch", "break", "case" }, 0));
+    }
+
+    void loadQuestion(int i) {
+        if (i >= questions.size()) {
+            showResult();
+            return;
+        }
+
+        group.clearSelection();
+        Question q = questions.get(i);
+        questionLabel.setText("Q" + (i + 1) + ": " + q.question);
+
+        for (int j = 0; j < 4; j++) {
+            options[j].setText(q.options[j]);
+        }
+        timeLeft = 30;
+    }
+
+    void startTimer() {
+        timer = new javax.swing.Timer(1000, new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                timeLeft--;
+                timerLabel.setText("Time left: " + timeLeft + "s");
+                if (timeLeft <= 0) {
+                    timer.stop();
+                    index++;
+                    loadQuestion(index);
+                    if (index < questions.size()) {
+                        timer.start();
+                    }
+                }
+            }
+        });
+        timer.start();
+    }
+
+    public void actionPerformed(ActionEvent e) {
+        timer.stop();
+        Question current = questions.get(index);
+
+        for (int i = 0; i < 4; i++) {
+            if (options[i].isSelected()) {
+                if (i == current.correctAnswer) {
+                    score++;
+                }
+                break;
+            }
+        }
+
+        index++;
+        if (index < questions.size()) {
+            loadQuestion(index);
+            timer.start();
+        } else {
+            showResult();
+        }
+    }
+
+    void showResult() {
+        dispose();
+        new ResultFrame(score, questions.size());
+    }
+}
+
+// Final Result Frame
+class ResultFrame extends JFrame {
+    public ResultFrame(int score, int total) {
+        setTitle("Result");
+        setSize(300, 150);
+        setLayout(new GridLayout(2, 1));
+
+        add(new JLabel("Your Score: " + score + "/" + total, SwingConstants.CENTER));
+        add(new JLabel(score >= total / 2 ? "Status: PASS" : "Status: FAIL", SwingConstants.CENTER));
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setVisible(true);
+    }
+}
